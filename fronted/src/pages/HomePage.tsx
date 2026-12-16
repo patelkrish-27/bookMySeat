@@ -1,9 +1,11 @@
 import { Page, Movie } from '../types';
 import { MovieCard } from '../components/MovieCard';
 
-export function HomePage({ movies, loading, setPage, setSelected }: {
+export function HomePage({ movies, loading, searchQuery, onClearSearch, setPage, setSelected }: {
   movies: Movie[]
   loading?: boolean
+  searchQuery?: string
+  onClearSearch?: () => void
   setPage: (p: Page) => void
   setSelected: (m: Movie) => void
 }) {
@@ -19,6 +21,15 @@ export function HomePage({ movies, loading, setPage, setSelected }: {
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 rounded-full border-2 border-t-transparent spin-slow" style={{ borderColor: 'rgba(212,166,58,0.3)', borderTopColor: 'transparent' }} />
             <span className="text-sm">Loading movies…</span>
+          </div>
+        ) : searchQuery ? (
+          <div className="text-center px-4">
+            <p className="text-base mb-4" style={{ color: '#9999bb' }}>No movies match "{searchQuery}".</p>
+            {onClearSearch && (
+              <button onClick={onClearSearch} className="px-5 py-2.5 rounded-xl text-sm font-semibold glass-btn-gold">
+                Clear search
+              </button>
+            )}
           </div>
         ) : 'No movies available yet.'}
       </div>
@@ -102,6 +113,7 @@ export function HomePage({ movies, loading, setPage, setSelected }: {
                     {['3:45 PM', '7:00 PM', '10:15 PM'].map(t => (
                       <button
                         key={t}
+                        onClick={() => handleMovie(hero)}
                         className="text-xs px-2 py-1 rounded-lg font-mono-dm transition-all glass-btn-outline hover:border-yellow-400/20"
                       >
                         {t}

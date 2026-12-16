@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Page, Movie } from '../types';
 import { useAuth } from '../context/AuthContext';
 
-export function DetailsPage({ movie, setPage, setSelectedShowId }: { movie: Movie; setPage: (p: Page) => void; setSelectedShowId?: (id: string) => void }) {
+export function DetailsPage({ movie, setPage, onBack, setSelectedShowId }: { movie: Movie; setPage: (p: Page) => void; onBack?: () => void; setSelectedShowId?: (id: string) => void }) {
   const [selectedCinema, setSelectedCinema] = useState<string>('')
   const [selectedTime, setSelectedTime] = useState('') // This will store the show ID
   const [selectedDate, setSelectedDate] = useState(0)
@@ -93,7 +93,7 @@ export function DetailsPage({ movie, setPage, setSelectedShowId }: { movie: Movi
         <img src={movie.backdrop} alt={movie.title} className="w-full h-full object-cover" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(7,7,15,0.3) 0%, #07070f 100%)' }} />
         <button
-          onClick={() => setPage('listing')}
+          onClick={() => (onBack ? onBack() : setPage('listing'))}
           className="absolute top-4 sm:top-6 left-4 sm:left-6 flex items-center gap-2 px-4 py-2 rounded-xl text-sm transition-all hover:opacity-80 glass-panel"
         >
           ← Back

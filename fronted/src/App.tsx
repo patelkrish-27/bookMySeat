@@ -26,6 +26,9 @@ const AUTH_PAGES: Page[] = ['login', 'signup', 'verify-email']
 function AppInner() {
   const [page, setPage] = useState<Page>('home')
   const [returnPage, setReturnPage] = useState<Page>('home')
+  const [detailsReturnPage, setDetailsReturnPage] = useState<Page>('home')
+  const [postLoginPage, setPostLoginPage] = useState<Page | null>(null)
+  const [ticketFromHistory, setTicketFromHistory] = useState(false)
   const [moviesList, setMoviesList] = useState<Movie[]>([])
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null)
   const [selectedShowId, setSelectedShowId] = useState<string | null>(null)
@@ -97,20 +100,64 @@ function AppInner() {
     ? moviesList.filter(m => m.title.toLowerCase().includes(searchQuery.toLowerCase()))
     : moviesList
 
+  const commitPage = (next: Page, pushHistory = true) => {
+    setPage(next)
+    if (pushHistory && typeof window !== 'undefined') {
+      window.history.pushState({ page: next }, '', `#${next}`)
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.history.replaceState({ page: 'home' }, '', '#home')
+    const onPopState = (e: PopStateEvent) => {
+      const target = (e.state?.page as Page | undefined) ?? 'home'
+      if (PROTECTED_PAGES.includes(target) && !isLoggedIn) {
+        setPage('login')
+        return
+      }
+      if (target === 'checkout' && (!bookingId || !expiresAt)) {
+        setPage(selectedShowId ? 'seats' : 'home')
+        return
+      }
+      if (target === 'seats' && (!selectedMovie || !selectedShowId)) {
+        setPage(selectedMovie ? 'details' : 'home')
+        return
+      }
+      if (target === 'details' && !selectedMovie) {
+        setPage('home')
+        return
+      }
+      if (target === 'confirmation' && !confirmedBookingId) {
+        setPage('home')
+        return
+      }
+      setPage(target)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [isLoggedIn, bookingId, expiresAt, selectedMovie, selectedShowId, confirmedBookingId])
+
   const navigate = (p: Page) => {
     if (!AUTH_PAGES.includes(page) && !(PROTECTED_PAGES.includes(page) && !isLoggedIn)) {
       setReturnPage(page)
     }
     if (PROTECTED_PAGES.includes(p) && !isLoggedIn) {
-      setPage('login')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      setPostLoginPage(p)
+      commitPage('login')
       return
     }
-    setPage(p)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (p !== 'login' && p !== 'signup' && p !== 'verify-email') {
+      setPostLoginPage(null)
+    }
+    commitPage(p)
   }
 
   const selectAndGo = (m: Movie) => {
+    if (page === 'home' || page === 'listing') {
+      setDetailsReturnPage(page)
+    }
     setSelectedMovie(m)
     navigate('details')
   }
@@ -124,29 +171,43 @@ function AppInner() {
 
   // Called by CheckoutPage when payment is CONFIRMED
   const onPaymentConfirmed = (bId: string) => {
+    setTicketFromHistory(false)
     setConfirmedBookingId(bId)
     navigate('confirmation')
   }
 
+  const onViewBooking = (bId: string) => {
+    setTicketFromHistory(true)
+    setConfirmedBookingId(bId)
+    navigate('confirmation')
+  }
+
+  const handleAuthSuccess = () => {
+    const target = postLoginPage ?? 'home'
+    setPostLoginPage(null)
+    commitPage(target)
+  }
+
   const goBackFromAuth = () => {
+    setPostLoginPage(null)
     const target = PROTECTED_PAGES.includes(returnPage) && !isLoggedIn ? 'home' : returnPage
     navigate(target)
   }
 
   // ── Auth pages: full-screen, no Nav ──────────────────────────────────────────
   if (page === 'login') {
-    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
+    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} onSuccess={handleAuthSuccess} />
   }
   if (page === 'signup') {
     return <SignupPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
   }
   if (page === 'verify-email') {
-    return <VerifyEmailPage setPage={navigate} pendingEmail={pendingEmail} />
+    return <VerifyEmailPage setPage={navigate} pendingEmail={pendingEmail} onBack={goBackFromAuth} onSuccess={handleAuthSuccess} />
   }
 
   // ── Protected pages guard: redirect to login if logged out ─────────────────
   if (PROTECTED_PAGES.includes(page) && !isLoggedIn) {
-    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
+    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} onSuccess={handleAuthSuccess} />
   }
 
   // ── Main app (with Nav) ───────────────────────────────────────────────────────
@@ -160,7 +221,7 @@ function AppInner() {
       <div className="glass-orb glass-orb-crimson" style={{ width: 350, height: 350, bottom: '10%', left: '30%', animationDelay: '-10s' }} />
 
       <div className="relative" style={{ zIndex: 1 }}>
-      <Nav page={page} setPage={navigate} onSearch={setSearchQuery} />
+      <Nav page={page} setPage={navigate} searchQuery={searchQuery} onSearch={setSearchQuery} />
 
       {moviesError && (
         <div className="fixed top-16 left-0 right-0 z-40 px-6 py-2 text-center text-sm"
@@ -169,50 +230,81 @@ function AppInner() {
         </div>
       )}
 
-      {page === 'home' && (
-        <HomePage movies={visibleMovies} loading={moviesLoading} setPage={navigate} setSelected={selectAndGo} />
-      )}
-      {page === 'listing' && (
-        <ListingPage movies={visibleMovies} setPage={navigate} setSelected={selectAndGo} />
-      )}
-      {page === 'details' && selectedMovie && (
-        <DetailsPage movie={selectedMovie} setPage={navigate} setSelectedShowId={setSelectedShowId} />
-      )}
-      {page === 'seats' && selectedMovie && selectedShowId && (
-        <SeatsPage
-          movie={selectedMovie}
-          setPage={navigate}
-          showId={selectedShowId}
-          onTentativeBooked={onTentativeBooked}
-        />
-      )}
-      {page === 'food' && selectedMovie && (
-        <FoodPage movie={selectedMovie} setPage={navigate} />
-      )}
-      {page === 'checkout' && selectedMovie && bookingId && expiresAt && (
-        <CheckoutPage
-          movie={selectedMovie}
-          setPage={navigate}
-          bookingId={bookingId}
-          expiresAt={expiresAt}
-          onPaymentConfirmed={onPaymentConfirmed}
-        />
-      )}
-      {page === 'confirmation' && confirmedBookingId && (
-        <ConfirmationPage
-          bookingId={confirmedBookingId}
-          setPage={navigate}
-        />
-      )}
-      {page === 'profile' && (
-        <ProfilePage setPage={navigate} />
-      )}
-      {page === 'history' && (
-        <HistoryPage setPage={navigate} />
-      )}
-      {page === 'admin' && (
-        <AdminDashboard setPage={navigate} />
-      )}
+      {(() => {
+        if (page === 'listing') {
+          return (
+            <ListingPage
+              movies={visibleMovies}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
+              setPage={navigate}
+              setSelected={selectAndGo}
+            />
+          )
+        }
+        if (page === 'details' && selectedMovie) {
+          return (
+            <DetailsPage
+              movie={selectedMovie}
+              setPage={navigate}
+              onBack={() => navigate(detailsReturnPage)}
+              setSelectedShowId={setSelectedShowId}
+            />
+          )
+        }
+        if (page === 'seats' && selectedMovie && selectedShowId) {
+          return (
+            <SeatsPage
+              movie={selectedMovie}
+              setPage={navigate}
+              showId={selectedShowId}
+              onTentativeBooked={onTentativeBooked}
+            />
+          )
+        }
+        if (page === 'food' && selectedMovie) {
+          return <FoodPage movie={selectedMovie} setPage={navigate} />
+        }
+        if (page === 'checkout' && selectedMovie && bookingId && expiresAt) {
+          return (
+            <CheckoutPage
+              movie={selectedMovie}
+              setPage={navigate}
+              bookingId={bookingId}
+              expiresAt={expiresAt}
+              onPaymentConfirmed={onPaymentConfirmed}
+            />
+          )
+        }
+        if (page === 'confirmation' && confirmedBookingId) {
+          return (
+            <ConfirmationPage
+              bookingId={confirmedBookingId}
+              fromHistory={ticketFromHistory}
+              setPage={navigate}
+            />
+          )
+        }
+        if (page === 'profile') {
+          return <ProfilePage setPage={navigate} onViewBooking={onViewBooking} />
+        }
+        if (page === 'history') {
+          return <HistoryPage setPage={navigate} onViewBooking={onViewBooking} />
+        }
+        if (page === 'admin') {
+          return <AdminDashboard setPage={navigate} />
+        }
+        return (
+          <HomePage
+            movies={visibleMovies}
+            loading={moviesLoading}
+            searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery('')}
+            setPage={navigate}
+            setSelected={selectAndGo}
+          />
+        )
+      })()}
       </div>
     </div>
   )

@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { Page } from '../types';
 import { useAuth } from '../context/AuthContext';
 
-export function Nav({ page, setPage, onSearch }: {
+export function Nav({ page, setPage, searchQuery, onSearch }: {
   page: Page
   setPage: (p: Page) => void
+  searchQuery: string
   onSearch: (q: string) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
 
   const { isLoggedIn, user, logout, isAdmin } = useAuth()
 
   const navItems: { label: string; page: Page }[] = [
+    { label: 'Home', page: 'home' },
     { label: 'Movies', page: 'listing' },
     ...(isAdmin ? [{ label: 'Admin', page: 'admin' as Page }] : []),
     { label: 'Profile', page: 'profile' },
@@ -67,18 +68,35 @@ export function Nav({ page, setPage, onSearch }: {
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Search */}
             <div className="relative flex items-center">
-              {showSearch && (
+              {(showSearch || searchQuery) && (
                 <input
-                  autoFocus
-                  value={search}
-                  onChange={e => { setSearch(e.target.value); onSearch(e.target.value) }}
-                  onBlur={() => { if (!search) setShowSearch(false) }}
+                  autoFocus={showSearch}
+                  value={searchQuery}
+                  onChange={e => {
+                    const q = e.target.value
+                    onSearch(q)
+                    if (q.trim() && page !== 'home' && page !== 'listing') {
+                      setPage('listing')
+                    }
+                  }}
+                  onBlur={() => { if (!searchQuery) setShowSearch(false) }}
                   placeholder="Search movies..."
-                  className="glass-input text-sm px-3 py-1.5 rounded-lg w-40 sm:w-52"
+                  className="glass-input text-sm px-3 py-1.5 rounded-lg w-36 sm:w-52"
                 />
+              )}
+              {searchQuery && (
+                <button
+                  onClick={() => { onSearch(''); setShowSearch(false) }}
+                  aria-label="Clear search"
+                  className="ml-1 px-2 py-1 text-xs rounded-lg transition-all hover:bg-white/5"
+                  style={{ color: '#9999bb' }}
+                >
+                  ✕
+                </button>
               )}
               <button
                 onClick={() => setShowSearch(v => !v)}
+                aria-label="Toggle search"
                 className="ml-1 p-2 rounded-lg transition-all hover:bg-white/5"
                 style={{ color: '#9999bb' }}
               >
@@ -180,7 +198,10 @@ export function Nav({ page, setPage, onSearch }: {
           {/* Auth — mobile */}
           {isLoggedIn && user ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl glass-card">
+              <button
+                onClick={() => handleNavClick('profile')}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl glass-card text-left w-full"
+              >
                 <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold glass-btn-gold">
                   {user.name.charAt(0).toUpperCase()}
                 </div>
@@ -188,7 +209,7 @@ export function Nav({ page, setPage, onSearch }: {
                   <p className="text-sm font-semibold" style={{ color: '#f0f0f8' }}>{user.name}</p>
                   <p className="text-xs" style={{ color: '#555570' }}>{user.email}</p>
                 </div>
-              </div>
+              </button>
               <button
                 onClick={() => { handleLogout(); setMenuOpen(false) }}
                 className="text-left text-sm font-medium px-4 py-3 rounded-xl transition-all hover:bg-white/5"

@@ -3,7 +3,7 @@ import { Page } from '../types';
 import { useMyBookings } from '../hooks/useMyBookings';
 import { PLACEHOLDER_POSTER } from '../data/mockData';
 
-export function HistoryPage({ setPage }: { setPage: (p: Page) => void }) {
+export function HistoryPage({ setPage, onViewBooking }: { setPage: (p: Page) => void; onViewBooking?: (bookingId: string) => void }) {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all')
   const { upcoming, past, loading, error } = useMyBookings()
 
@@ -21,6 +21,13 @@ export function HistoryPage({ setPage }: { setPage: (p: Page) => void }) {
   return (
     <div className="page-fade min-h-screen pt-20" style={{ background: 'transparent' }}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <button
+          onClick={() => setPage('home')}
+          className="flex items-center gap-2 text-sm mb-5 transition-colors hover:opacity-70"
+          style={{ color: '#9999bb' }}
+        >
+          ← Back to Home
+        </button>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <h1 className="font-display font-bold text-2xl sm:text-3xl" style={{ color: '#f0f0f8' }}>Booking History</h1>
           <div className="flex gap-2">
@@ -113,8 +120,12 @@ export function HistoryPage({ setPage }: { setPage: (p: Page) => void }) {
                   </div>
                 </div>
                 <div className="flex sm:flex-col gap-2 flex-shrink-0">
-                  <button className="px-4 py-2 rounded-xl text-xs font-semibold glass-btn-outline">
-                    Details
+                  <button
+                    onClick={() => onViewBooking?.(b.bookingId)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold glass-btn-outline hover:border-yellow-400/30"
+                    style={{ color: '#d4a63a' }}
+                  >
+                    View Ticket
                   </button>
                 </div>
               </div>

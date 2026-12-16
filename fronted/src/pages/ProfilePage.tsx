@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import { useMyBookings } from '../hooks/useMyBookings';
 import { PLACEHOLDER_POSTER } from '../data/mockData';
 
-export function ProfilePage({ setPage }: { setPage: (p: Page) => void }) {
-  const { user, logout } = useAuth()
+export function ProfilePage({ setPage, onViewBooking }: { setPage: (p: Page) => void; onViewBooking?: (bookingId: string) => void }) {
+  const { user, logout, isAdmin } = useAuth()
   const { upcoming, past, loading } = useMyBookings()
 
   // Show the 3 most recent bookings across both lists
@@ -23,6 +23,13 @@ export function ProfilePage({ setPage }: { setPage: (p: Page) => void }) {
   return (
     <div className="page-fade min-h-screen pt-20" style={{ background: 'transparent' }}>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <button
+          onClick={() => setPage('home')}
+          className="flex items-center gap-2 text-sm mb-6 transition-colors hover:opacity-70"
+          style={{ color: '#9999bb' }}
+        >
+          ← Back to Home
+        </button>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
 
           {/* ── Left: profile card ─────────────────────────────────────────── */}
@@ -68,7 +75,9 @@ export function ProfilePage({ setPage }: { setPage: (p: Page) => void }) {
             <div className="glass-panel rounded-2xl p-5">
               <h3 className="font-semibold text-sm mb-4" style={{ color: '#9999bb' }}>Quick Links</h3>
               {[
+                ['Browse Movies', 'listing'],
                 ['Booking History', 'history'],
+                ...(isAdmin ? [['Admin Dashboard', 'admin']] : []),
               ].map(([label, dest]) => (
                 <button key={label} onClick={() => setPage(dest as Page)}
                   className="w-full text-left py-3 px-3 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center justify-between group"
@@ -141,8 +150,13 @@ export function ProfilePage({ setPage }: { setPage: (p: Page) => void }) {
                 })
                 const isUpcoming = b.section === 'upcoming'
                 return (
-                  <div key={b.bookingId} className="flex items-center gap-3 sm:gap-4 py-4"
-                    style={{ borderBottom: i < recentBookings.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+                  <button
+                    key={b.bookingId}
+                    type="button"
+                    onClick={() => onViewBooking?.(b.bookingId)}
+                    className="w-full text-left flex items-center gap-3 sm:gap-4 py-4 px-2 rounded-xl transition-colors hover:bg-white/5"
+                    style={{ borderBottom: i < recentBookings.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}
+                  >
                     <img
                       src={b.posterUrl || PLACEHOLDER_POSTER}
                       alt={b.movieTitle}
@@ -162,7 +176,7 @@ export function ProfilePage({ setPage }: { setPage: (p: Page) => void }) {
                       }}>
                       {isUpcoming ? 'upcoming' : 'completed'}
                     </span>
-                  </div>
+                  </button>
                 )
               })}
             </div>

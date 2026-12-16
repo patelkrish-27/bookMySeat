@@ -43,11 +43,13 @@ export function LoginPage({
   setPage,
   onPendingEmail,
   onBack,
+  onSuccess,
 }: {
   setPage: (p: Page) => void
   /** Called when the backend says "verify your email first" so we pre-fill VerifyEmailPage */
   onPendingEmail: (email: string) => void
   onBack?: () => void
+  onSuccess?: () => void
 }) {
   const { login } = useAuth()
 
@@ -63,7 +65,8 @@ export function LoginPage({
     try {
       const authUser = await authApi.login({ email, password })
       login(authUser)
-      setPage('home')
+      if (onSuccess) onSuccess()
+      else setPage('home')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed'
       // If the backend says the email isn't verified yet, send the user to OTP screen

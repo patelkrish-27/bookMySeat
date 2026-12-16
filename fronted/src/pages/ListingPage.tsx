@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Page, Movie } from '../types';
 import { MovieCard } from '../components/MovieCard';
 
-export function ListingPage({ movies, setPage, setSelected }: {
+export function ListingPage({ movies, searchQuery, onClearSearch, setPage, setSelected }: {
   movies: Movie[]
+  searchQuery?: string
+  onClearSearch?: () => void
   setPage: (p: Page) => void
   setSelected: (m: Movie) => void
 }) {
@@ -19,6 +21,13 @@ export function ListingPage({ movies, setPage, setSelected }: {
   return (
     <div className="page-fade min-h-screen pt-20" style={{ background: 'transparent' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <button
+          onClick={() => setPage('home')}
+          className="flex items-center gap-2 text-sm mb-5 transition-colors hover:opacity-70"
+          style={{ color: '#9999bb' }}
+        >
+          ← Back to Home
+        </button>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div className="fade-up">
             <h1 className="font-display font-bold text-3xl sm:text-4xl mb-2" style={{ color: '#f0f0f8' }}>All Movies</h1>
@@ -58,7 +67,18 @@ export function ListingPage({ movies, setPage, setSelected }: {
           </div>
         </div>
 
-        {view === 'grid' ? (
+        {filtered.length === 0 ? (
+          <div className="text-center py-20 fade-up">
+            <p className="text-base mb-4" style={{ color: '#9999bb' }}>
+              {searchQuery ? `No movies match "${searchQuery}".` : 'No movies available.'}
+            </p>
+            {searchQuery && onClearSearch && (
+              <button onClick={onClearSearch} className="px-5 py-2.5 rounded-xl text-sm font-semibold glass-btn-gold">
+                Clear search
+              </button>
+            )}
+          </div>
+        ) : view === 'grid' ? (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {filtered.map((m, i) => (
               <div key={m.id} className="fade-up" style={{ animationDelay: `${i * 0.04}s` }}>
@@ -90,7 +110,9 @@ export function ListingPage({ movies, setPage, setSelected }: {
                   </p>
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-between flex-shrink-0">
-                  <span className="font-mono-dm font-bold text-lg" style={{ color: '#d4a63a' }}>₹{m.price}</span>
+                  <span className="font-mono-dm font-bold text-lg" style={{ color: '#d4a63a' }}>
+                    {m.price > 0 ? `₹${m.price}` : 'From ₹150'}
+                  </span>
                   <button className="px-4 py-2 rounded-lg text-sm font-semibold glass-btn-gold">
                     Book Now
                   </button>

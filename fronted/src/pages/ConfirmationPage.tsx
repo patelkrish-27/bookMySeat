@@ -7,6 +7,7 @@ import { bookingApi } from '../lib/api';
 
 interface ConfirmationPageProps {
   bookingId: string
+  fromHistory?: boolean
   setPage: (p: Page) => void
 }
 
@@ -24,7 +25,7 @@ function QrPlaceholder({ id }: { id: string }) {
   )
 }
 
-export function ConfirmationPage({ bookingId, setPage }: ConfirmationPageProps) {
+export function ConfirmationPage({ bookingId, fromHistory, setPage }: ConfirmationPageProps) {
   const [booking, setBooking] = useState<BookingDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +75,16 @@ export function ConfirmationPage({ bookingId, setPage }: ConfirmationPageProps) 
 
   return (
     <div className="page-fade min-h-screen pt-20 flex items-center justify-center" style={{ background: 'transparent' }}>
-      <div className="max-w-md w-full mx-4 sm:mx-6">
+      <div className="max-w-md w-full mx-4 sm:mx-6 py-6">
+        {fromHistory && (
+          <button
+            onClick={() => setPage('history')}
+            className="flex items-center gap-2 text-sm mb-5 transition-colors hover:opacity-70"
+            style={{ color: '#9999bb' }}
+          >
+            ← Back to History
+          </button>
+        )}
         {/* Success header */}
         <div className="text-center mb-8">
           <div className="w-20 h-20 rounded-full mx-auto mb-5 flex items-center justify-center scale-in glass-panel glow-pulse"

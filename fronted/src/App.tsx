@@ -138,7 +138,7 @@ function AppInner() {
     return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
   }
   if (page === 'signup') {
-    return <SignupPage setPage={navigate} onPendingEmail={setPendingEmail} />
+    return <SignupPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
   }
   if (page === 'verify-email') {
     return <VerifyEmailPage setPage={navigate} pendingEmail={pendingEmail} />

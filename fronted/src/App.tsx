@@ -25,6 +25,7 @@ const AUTH_PAGES: Page[] = ['login', 'signup', 'verify-email']
 
 function AppInner() {
   const [page, setPage] = useState<Page>('home')
+  const [returnPage, setReturnPage] = useState<Page>('home')
   const [moviesList, setMoviesList] = useState<Movie[]>([])
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null)
   const [selectedShowId, setSelectedShowId] = useState<string | null>(null)
@@ -97,6 +98,9 @@ function AppInner() {
     : moviesList
 
   const navigate = (p: Page) => {
+    if (!AUTH_PAGES.includes(page) && !(PROTECTED_PAGES.includes(page) && !isLoggedIn)) {
+      setReturnPage(page)
+    }
     if (PROTECTED_PAGES.includes(p) && !isLoggedIn) {
       setPage('login')
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -124,9 +128,14 @@ function AppInner() {
     navigate('confirmation')
   }
 
+  const goBackFromAuth = () => {
+    const target = PROTECTED_PAGES.includes(returnPage) && !isLoggedIn ? 'home' : returnPage
+    navigate(target)
+  }
+
   // ── Auth pages: full-screen, no Nav ──────────────────────────────────────────
   if (page === 'login') {
-    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} />
+    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
   }
   if (page === 'signup') {
     return <SignupPage setPage={navigate} onPendingEmail={setPendingEmail} />
@@ -137,7 +146,7 @@ function AppInner() {
 
   // ── Protected pages guard: redirect to login if logged out ─────────────────
   if (PROTECTED_PAGES.includes(page) && !isLoggedIn) {
-    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} />
+    return <LoginPage setPage={navigate} onPendingEmail={setPendingEmail} onBack={goBackFromAuth} />
   }
 
   // ── Main app (with Nav) ───────────────────────────────────────────────────────

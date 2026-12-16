@@ -2,6 +2,10 @@
 
 A full-stack movie ticket booking application — search movies, pick seats, pay with Razorpay, and receive a styled HTML confirmation email.
 
+- **Live App:** https://bookmyseat-flax.vercel.app
+- **Architecture & Showcase PDF:** [BookMySeat-Architecture-and-Showcase.pdf](./BookMySeat-Architecture-and-Showcase.pdf) ([Google Drive](https://drive.google.com/file/d/1brrO8PGsZwUiLVnYo_YDv5bTH2n4y8mU/view?usp=sharing))
+- **Swagger API Docs:** https://bookmyseat-sfjh.onrender.com/docs
+
 ---
 
 ## Tech Stack
